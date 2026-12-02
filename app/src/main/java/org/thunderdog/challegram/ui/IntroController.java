@@ -1159,9 +1159,16 @@ public class IntroController extends ViewController<Void> implements GLSurfaceVi
         code = !StringUtils.isEmpty(language.baseLanguagePackId) ? language.baseLanguagePackId : language.pluralCode;
       }
       Configuration configuration = new Configuration(context.getResources().getConfiguration());
-      configuration.setLocale(Locale.forLanguageTag(StringUtils.isEmpty(code) ? "en" : code.replace('_', '-')));
-      return context.createConfigurationContext(configuration).getString(
-        resId == R.string.Page1Title ? R.string.InkgramIntroTitle : R.string.InkgramIntroMessage);
+      Locale locale = androidx.core.os.LocaleListCompat.forLanguageTags(
+        StringUtils.isEmpty(code) ? "en" : code.replace('_', '-')).get(0);
+      int brandRes = resId == R.string.Page1Title ? R.string.InkgramIntroTitle : R.string.InkgramIntroMessage;
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+        configuration.setLocale(locale);
+        return context.createConfigurationContext(configuration).getString(brandRes);
+      }
+      configuration.locale = locale;
+      return new android.content.res.Resources(context.getAssets(),
+        context.getResources().getDisplayMetrics(), configuration).getString(brandRes);
     }
     return Lang.getString(displayLanguage.packInfo, resId);
   }
