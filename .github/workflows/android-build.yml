@@ -11,12 +11,12 @@ on:
       abi:
         description: Target architecture
         type: choice
-        options: [arm64, arm32]
+        options: [arm64, arm32, both]
         default: arm64
       sdk_flavor:
-        description: Android compatibility (qrs supports Android 10+)
+        description: Android compatibility (oldest selects API 16 arm32 / API 21 arm64)
         type: choice
-        options: [latest, qrs]
+        options: [latest, qrs, lollipop, legacy, oldest]
         default: latest
   push:
     branches: [main]
@@ -24,8 +24,6 @@ on:
 env:
   TZ: UTC
   INKGRAM_BUILD_TYPE: ${{ inputs.build_type || 'debug' }}
-  INKGRAM_ABI: ${{ inputs.abi || 'arm64' }}
-  INKGRAM_SDK_FLAVOR: ${{ inputs.sdk_flavor || 'latest' }}
 
 permissions:
   contents: write
@@ -36,9 +34,35 @@ concurrency:
 
 jobs:
   latest-debug:
+    name: Build ${{ matrix.abi }}
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ inputs.abi == 'both' && fromJSON('["arm32", "arm64"]') || fromJSON(format('["{0}"]', inputs.abi || 'arm64')) }}
+    env:
+      INKGRAM_ABI: ${{ matrix.abi }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      - name: Select Android compatibility
+        env:
+          SDK_FLAVOR: ${{ inputs.sdk_flavor || 'latest' }}
+        run: |
+          flavor="$SDK_FLAVOR"
+          if [ "$flavor" = oldest ]; then
+            if [ "$INKGRAM_ABI" = arm32 ]; then flavor=legacy; else flavor=lollipop; fi
+          fi
+          if [ "$flavor" = legacy ] && [ "$INKGRAM_ABI" != arm32 ]; then
+            echo 'Legacy Android supports only arm32' >&2
+            exit 1
+          fi
+          echo "INKGRAM_SDK_FLAVOR=$flavor" >> "$GITHUB_ENV"
+          if [ "$flavor" = legacy ]; then
+            echo 'INKGRAM_LEGACY_NDK=true' >> "$GITHUB_ENV"
+          else
+            echo 'INKGRAM_LEGACY_NDK=false' >> "$GITHUB_ENV"
+          fi
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -104,6 +128,9 @@ jobs:
             'build-tools;37.0.0' \
             'ndk;30.0.16248370' \
             'cmake;3.22.1'
+          if [ "$INKGRAM_LEGACY_NDK" = true ]; then
+            "$SDKMANAGER" --install 'ndk;23.2.8568313'
+          fi
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -139,7 +166,7 @@ jobs:
             }
           }
           EOF
-          ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" :vkryl:td:generateTdlibFunctions --no-daemon
+          ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" :vkryl:td:generateTdlibFunctions -PuseLegacyNdk="$INKGRAM_LEGACY_NDK" --no-daemon
           cat > vkryl/td/src/generated/kotlin/tgx/td/TdCiCompat.kt <<'EOF'
           @file:JvmName("Td")
           @file:JvmMultifileClass
@@ -155,7 +182,7 @@ jobs:
           else
             apk_task=":app:assemble${sdk_flavor}Debug"
           fi
-          ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" "$apk_task" -Pabi="$INKGRAM_ABI" --no-daemon --stacktrace -x validateGitSetup
+          ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" "$apk_task" -Pabi="$INKGRAM_ABI" -PuseLegacyNdk="$INKGRAM_LEGACY_NDK" --no-daemon --stacktrace -x validateGitSetup
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -168,7 +195,7 @@ jobs:
         if: env.INKGRAM_BUILD_TYPE == 'release'
         uses: actions/upload-artifact@v4
         with:
-          name: inkgram-release-mappings
+          name: inkgram-release-mappings-${{ env.INKGRAM_ABI }}
           path: app/build/outputs/mapping/${{ env.INKGRAM_SDK_FLAVOR }}Release/
           if-no-files-found: error
 
