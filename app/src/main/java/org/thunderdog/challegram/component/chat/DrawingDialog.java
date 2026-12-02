@@ -348,7 +348,7 @@ public final class DrawingDialog extends Dialog {
       int[] resources = {R.drawable.drawing_md3_close, R.drawable.drawing_md3_undo,
         R.drawable.drawing_md3_redo, R.drawable.drawing_md3_delete,
         R.drawable.drawing_md3_send, R.drawable.drawing_md3_ink_eraser};
-      symbol = context.getResources().getDrawable(resources[icon], context.getTheme()).mutate();
+      symbol = org.thunderdog.challegram.tool.Drawables.get(context.getResources(), resources[icon]);
       setContentDescription(Lang.getString(label));
       setLayoutParams(new LinearLayout.LayoutParams(Screen.dp(52), Screen.dp(52)));
       setClickable(true);

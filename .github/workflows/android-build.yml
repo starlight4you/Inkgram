@@ -182,7 +182,8 @@ jobs:
           else
             apk_task=":app:assemble${sdk_flavor}Debug"
           fi
-          ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" "$apk_task" -Pabi="$INKGRAM_ABI" -PuseLegacyNdk="$INKGRAM_LEGACY_NDK" --no-daemon --stacktrace -x validateGitSetup
+          min_sdk_task=":app:check${sdk_flavor}${INKGRAM_BUILD_TYPE^}MinSdk"
+          ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" "$apk_task" "$min_sdk_task" -Pabi="$INKGRAM_ABI" -PuseLegacyNdk="$INKGRAM_LEGACY_NDK" --no-daemon --stacktrace -x validateGitSetup
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

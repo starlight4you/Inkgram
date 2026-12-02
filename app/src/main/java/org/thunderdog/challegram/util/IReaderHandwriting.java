@@ -18,7 +18,7 @@ import java.lang.reflect.Proxy;
 
 /** Optional bridge to the same framebuffer handwriting surface used by iReader Notes.
  * No vendor classes are linked on devices that do not provide the API. */
-public final class IReaderHandwriting implements SurfaceHolder.Callback, AutoCloseable {
+public final class IReaderHandwriting implements SurfaceHolder.Callback, java.io.Closeable {
   public interface Listener {
     void onPoint (int action, float x, float y, long time, float pressure, boolean stylus);
     void onStylusUsed ();
