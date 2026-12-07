@@ -222,6 +222,8 @@ import org.thunderdog.challegram.tool.Views;
 import org.thunderdog.challegram.ui.camera.CameraAccessImageView;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.unsorted.Test;
+import org.thunderdog.challegram.util.AiNovelGenerator;
+import org.thunderdog.challegram.util.AiNovelStorage;
 import org.thunderdog.challegram.util.CancellableResultHandler;
 import org.thunderdog.challegram.util.HapticMenuHelper;
 import org.thunderdog.challegram.util.OptionDelegate;
@@ -273,6 +275,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import me.vkryl.android.AnimatorUtils;
+import okhttp3.Call;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.util.ClickHelper;
@@ -2302,6 +2305,8 @@ public class MessagesController extends ViewController<MessagesController.Argume
         }
         return true;
       });
+    } else if (id == R.id.btn_aiNovel) {
+      showAiNovelOptions();
     } else if (id == R.id.btn_reportChat) {
       reportChat(null, null);
     } else if (id == R.id.btn_search) {
@@ -2618,6 +2623,12 @@ public class MessagesController extends ViewController<MessagesController.Argume
   private TdApi.MessageTopic messageTopicId;
   private boolean areScheduled;
   private Referrer referrer;
+  // Inkgram: AI novel generation task state.
+  private boolean aiNovelInProgress;
+  private boolean aiNovelCanceled;
+  private int aiNovelGeneration;
+  private int aiNovelRequestedCount;
+  private Call aiNovelCall;
   private TdApi.InternalLinkTypeVideoChat voiceChatInvitation;
   private TdApi.FormattedText fillDraft;
   private boolean openKeyboard;
@@ -4294,6 +4305,16 @@ public class MessagesController extends ViewController<MessagesController.Argume
 
   @Override
   public void destroy () {
+    if (aiNovelInProgress) {
+      aiNovelGeneration++;
+      aiNovelCanceled = true;
+      aiNovelInProgress = false;
+      if (aiNovelCall != null) {
+        aiNovelCall.cancel();
+        aiNovelCall = null;
+      }
+      context().hideProgress(false);
+    }
     if (drawingDialog != null) {
       drawingDialog.dismiss();
       drawingDialog = null;
@@ -4497,6 +4518,18 @@ public class MessagesController extends ViewController<MessagesController.Argume
       strings.append(R.string.Search);
     }
 
+    // Inkgram: AI novel. Secret chats and protected content never leave the device.
+    if (!manager.isTotallyEmpty()
+      && !messagesHidden
+      && !isSecretChat()
+      && !chat.hasProtectedContent
+      && !areScheduledOnly()
+      && !isEventLog()
+      && !inPreviewMode()) {
+      ids.append(R.id.btn_aiNovel);
+      strings.append(R.string.AiNovel);
+    }
+
     if ((!tdlib.isChannel(chat.id) || (status != null && !TD.isLeft(status))) && !tdlib.isSelfChat(chat.id)) {
       ids.append(R.id.btn_mute);
       strings.append(tdlib.chatNotificationsEnabled(chat.id) ? R.string.Mute : R.string.Unmute);
@@ -4559,6 +4592,225 @@ public class MessagesController extends ViewController<MessagesController.Argume
     }
 
     showMore(ids.get(), strings.get(), 0);
+  }
+
+  // Inkgram: AI novel
+
+  private void showAiNovelOptions () {
+    if (chat == null) {
+      return;
+    }
+    if (!AiNovelGenerator.getConfig().isReady()) {
+      showOptions(
+        Lang.getString(R.string.AiNovelNotConfigured),
+        new int[] {R.id.btn_aiNovelOpenSettings, R.id.btn_cancel},
+        new String[] {
+          Lang.getString(R.string.AiNovelOpenSettings),
+          Lang.getString(R.string.Cancel)
+        },
+        (itemView, id) -> {
+          if (id == R.id.btn_aiNovelOpenSettings) {
+            navigateTo(new AiNovelSettingsController(context(), tdlib));
+          }
+          return true;
+        }
+      );
+      return;
+    }
+
+    final AiNovelStorage.Novel previous = AiNovelStorage.load(tdlib.id(), getChatId());
+    IntList ids = new IntList(previous != null ? 6 : 5);
+    StringList titles = new StringList(previous != null ? 6 : 5);
+    if (previous != null) {
+      ids.append(R.id.btn_aiNovelReadLast);
+      titles.append(Lang.getString(R.string.AiNovelReadLast, previous.title));
+    }
+    ids.append(R.id.btn_aiNovelRecent50);
+    titles.append(Lang.getString(R.string.AiNovelRecentCount, 50));
+    ids.append(R.id.btn_aiNovelRecent100);
+    titles.append(Lang.getString(R.string.AiNovelRecentCount, 100));
+    ids.append(R.id.btn_aiNovelRecent200);
+    titles.append(Lang.getString(R.string.AiNovelRecentCount, 200));
+    ids.append(R.id.btn_aiNovelRecent300);
+    titles.append(Lang.getString(R.string.AiNovelRecentCount, 300));
+    ids.append(R.id.btn_aiNovelOpenSettings);
+    titles.append(Lang.getString(R.string.AiNovelOpenSettings));
+
+    showOptions(
+      Lang.getString(R.string.AiNovelPrivacyNote),
+      ids.get(),
+      titles.get(),
+      (itemView, id) -> {
+        if (id == R.id.btn_aiNovelReadLast) {
+          if (previous != null) {
+            navigateTo(new AiNovelController(context(), tdlib, previous));
+          }
+        } else if (id == R.id.btn_aiNovelOpenSettings) {
+          navigateTo(new AiNovelSettingsController(context(), tdlib));
+        } else {
+          int count = id == R.id.btn_aiNovelRecent50 ? 50
+            : id == R.id.btn_aiNovelRecent200 ? 200
+            : id == R.id.btn_aiNovelRecent300 ? 300
+            : 100;
+          startAiNovel(count);
+        }
+        return true;
+      }
+    );
+  }
+
+  private void startAiNovel (int messageCount) {
+    if (aiNovelInProgress || chat == null || isSecretChat() || chat.hasProtectedContent) {
+      return;
+    }
+    final int generation = ++aiNovelGeneration;
+    aiNovelInProgress = true;
+    aiNovelCanceled = false;
+    aiNovelRequestedCount = messageCount;
+    aiNovelCall = null;
+    context().showProgress(Lang.getString(R.string.AiNovelReadingHistory), this::cancelAiNovel);
+    loadAiNovelHistory(generation, 0, messageCount, new ArrayList<>());
+  }
+
+  private void cancelAiNovel () {
+    aiNovelGeneration++;
+    aiNovelCanceled = true;
+    aiNovelInProgress = false;
+    if (aiNovelCall != null) {
+      aiNovelCall.cancel();
+      aiNovelCall = null;
+    }
+  }
+
+  private void finishAiNovel (int generation) {
+    if (generation == aiNovelGeneration) {
+      aiNovelInProgress = false;
+      aiNovelCall = null;
+    }
+  }
+
+  private void loadAiNovelHistory (
+    int generation,
+    long fromMessageId,
+    int remaining,
+    List<TdApi.Message> result
+  ) {
+    if (aiNovelCanceled || generation != aiNovelGeneration) {
+      return;
+    }
+    final int limit = Math.min(100, Math.max(1, remaining));
+    tdlib.client().send(
+      new TdApi.GetChatHistory(
+        getChatId(),
+        fromMessageId,
+        0,
+        limit,
+        false
+      ),
+      response -> {
+        runOnUiThreadOptional(() -> {
+          if (aiNovelCanceled || generation != aiNovelGeneration) {
+            return;
+          }
+          if (response.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+            finishAiNovel(generation);
+            context().hideProgress(false);
+            UI.showToast(
+              Lang.getString(R.string.AiNovelFetchFailed, TD.toErrorString(response)),
+              Toast.LENGTH_LONG
+            );
+            return;
+          }
+          TdApi.Messages messages = (TdApi.Messages) response;
+          if (messages.messages == null || messages.messages.length == 0) {
+            onAiNovelHistoryLoaded(generation, result);
+            return;
+          }
+          Collections.addAll(result, messages.messages);
+          if (result.size() >= aiNovelRequestedCount || messages.messages.length < limit) {
+            onAiNovelHistoryLoaded(generation, result);
+          } else {
+            loadAiNovelHistory(
+              generation,
+              messages.messages[messages.messages.length - 1].id,
+              aiNovelRequestedCount - result.size(),
+              result
+            );
+          }
+        });
+      }
+    );
+  }
+
+  private void onAiNovelHistoryLoaded (int generation, List<TdApi.Message> messages) {
+    if (aiNovelCanceled || generation != aiNovelGeneration) {
+      return;
+    }
+    Collections.reverse(messages);
+    String transcript = AiNovelGenerator.buildTranscript(tdlib, messages);
+    if (StringUtils.isEmptyOrBlank(transcript)) {
+      finishAiNovel(generation);
+      context().hideProgress(false);
+      UI.showToast(Lang.getString(R.string.AiNovelNoMessages), Toast.LENGTH_LONG);
+      return;
+    }
+
+    final String chatTitle = tdlib.chatTitle(getChatId());
+    final int messageCount = messages.size();
+    AiNovelGenerator.Config config = AiNovelGenerator.getConfig();
+    String systemPrompt = AiNovelGenerator.buildSystemPrompt(messageCount);
+    String userPrompt = AiNovelGenerator.buildUserPrompt(chatTitle, transcript);
+    context().showProgress(Lang.getString(R.string.AiNovelGenerating), this::cancelAiNovel);
+    aiNovelCall = AiNovelGenerator.generate(
+      config,
+      systemPrompt,
+      userPrompt,
+      0,
+      new AiNovelGenerator.ResultCallback() {
+        @Override
+        public void onSuccess (String content) {
+          runOnUiThreadOptional(() -> {
+            if (aiNovelCanceled || generation != aiNovelGeneration) {
+              return;
+            }
+            aiNovelCall = null;
+            aiNovelInProgress = false;
+            context().hideProgress(false);
+
+            String fallbackTitle = Lang.getString(R.string.AiNovelTitleFallback, chatTitle);
+            AiNovelGenerator.NovelText novelText =
+              AiNovelGenerator.parseNovel(content, fallbackTitle);
+            AiNovelStorage.Novel novel = new AiNovelStorage.Novel(
+              tdlib.id(),
+              getChatId(),
+              chatTitle,
+              novelText.title,
+              novelText.body,
+              System.currentTimeMillis(),
+              messageCount
+            );
+            AiNovelStorage.save(novel);
+            if (!isFocused() || !navigateTo(new AiNovelController(context(), tdlib, novel))) {
+              UI.showToast(Lang.getString(R.string.AiNovelSaved), Toast.LENGTH_SHORT);
+            }
+          });
+        }
+
+        @Override
+        public void onError (String message, Throwable cause) {
+          runOnUiThreadOptional(() -> {
+            if (aiNovelCanceled || generation != aiNovelGeneration) {
+              return;
+            }
+            aiNovelCall = null;
+            aiNovelInProgress = false;
+            context().hideProgress(false);
+            String error = StringUtils.isEmptyOrBlank(message) ? "Unknown error" : message;
+            UI.showToast(Lang.getString(R.string.AiNovelFailed, error), Toast.LENGTH_LONG);
+          });
+        }
+      }
+    );
   }
 
   // Clear history

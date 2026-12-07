@@ -221,6 +221,14 @@ public class Settings {
   private static final String KEY_EINK_PAGE_RIPPLE = "eink_page_ripple";
   private static final String KEY_EINK_PAGE_RIPPLE_SPEED = "eink_page_ripple_speed";
   private static final String KEY_EINK_PAGE_RIPPLE_DIRECTION = "eink_page_ripple_direction";
+  // Inkgram: AI novel generation (OpenAI-compatible endpoint).
+  private static final String KEY_AI_NOVEL_API_URL = "ai_novel_api_url";
+  private static final String KEY_AI_NOVEL_API_KEY = "ai_novel_api_key";
+  private static final String KEY_AI_NOVEL_MODEL = "ai_novel_model";
+  private static final String KEY_AI_NOVEL_FONT_SIZE = "ai_novel_font_size";
+  public static final String AI_NOVEL_DEFAULT_API_URL = "https://api.deepseek.com/v1/chat/completions";
+  public static final String AI_NOVEL_DEFAULT_MODEL = "deepseek-chat";
+  public static final int AI_NOVEL_DEFAULT_FONT_SIZE = 20;
   private static final String KEY_INCOGNITO = "settings_incognito";
   private static final String KEY_NIGHT_MODE = "settings_night_mode";
   private static final String KEY_VIDEO_LIMIT = "settings_video_limit";
@@ -2814,6 +2822,58 @@ public class Settings {
 
   public void setPageFlipRippleDirection (int direction) {
     putInt(KEY_EINK_PAGE_RIPPLE_DIRECTION, direction);
+  }
+
+  // Inkgram: AI novel generation settings.
+
+  public String getAiNovelApiUrl () {
+    String value = getString(KEY_AI_NOVEL_API_URL, "");
+    return StringUtils.isEmptyOrBlank(value) ? AI_NOVEL_DEFAULT_API_URL : value;
+  }
+
+  public void setAiNovelApiUrl (String value) {
+    if (StringUtils.isEmptyOrBlank(value)) {
+      remove(KEY_AI_NOVEL_API_URL);
+    } else {
+      putString(KEY_AI_NOVEL_API_URL, value.trim());
+    }
+  }
+
+  public String getAiNovelApiKey () {
+    return getString(KEY_AI_NOVEL_API_KEY, "");
+  }
+
+  public void setAiNovelApiKey (String value) {
+    if (StringUtils.isEmptyOrBlank(value)) {
+      remove(KEY_AI_NOVEL_API_KEY);
+    } else {
+      putString(KEY_AI_NOVEL_API_KEY, value.trim());
+    }
+  }
+
+  public String getAiNovelModel () {
+    String value = getString(KEY_AI_NOVEL_MODEL, "");
+    return StringUtils.isEmptyOrBlank(value) ? AI_NOVEL_DEFAULT_MODEL : value;
+  }
+
+  public void setAiNovelModel (String value) {
+    if (StringUtils.isEmptyOrBlank(value)) {
+      remove(KEY_AI_NOVEL_MODEL);
+    } else {
+      putString(KEY_AI_NOVEL_MODEL, value.trim());
+    }
+  }
+
+  public boolean isAiNovelConfigured () {
+    return !StringUtils.isEmptyOrBlank(getAiNovelApiKey());
+  }
+
+  public int getAiNovelReaderFontSize () {
+    return getInt(KEY_AI_NOVEL_FONT_SIZE, AI_NOVEL_DEFAULT_FONT_SIZE);
+  }
+
+  public void setAiNovelReaderFontSize (int fontSizeSp) {
+    putInt(KEY_AI_NOVEL_FONT_SIZE, fontSizeSp);
   }
 
   public void setUseQuickTranslation (boolean useQuickTranslation) {

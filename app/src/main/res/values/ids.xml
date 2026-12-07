@@ -144,6 +144,8 @@
   <item type="id" name="controller_waitForPremium"/>
 
   <item type="id" name="controller_setEmojiStatusPager" />
+  <item type="id" name="controller_aiNovel" />
+  <item type="id" name="controller_aiNovelSettings" />
 
   <item type="id" name="controller_messageOptionsPager" />
   <item type="id" name="controller_messageOptions" />
@@ -726,6 +728,19 @@
   <item type="id" name="btn_einkPageRippleSpeedStandard" />
   <item type="id" name="btn_einkPageRippleSpeedFast" />
 
+  <item type="id" name="btn_aiNovelSettings" />
+  <item type="id" name="btn_aiNovelApiUrl" />
+  <item type="id" name="btn_aiNovelApiKey" />
+  <item type="id" name="btn_aiNovelModel" />
+  <item type="id" name="btn_aiNovelTest" />
+  <item type="id" name="btn_aiNovelFontSize" />
+  <item type="id" name="btn_aiNovelFontSize16" />
+  <item type="id" name="btn_aiNovelFontSize18" />
+  <item type="id" name="btn_aiNovelFontSize20" />
+  <item type="id" name="btn_aiNovelFontSize22" />
+  <item type="id" name="btn_aiNovelFontSize24" />
+  <item type="id" name="btn_aiNovelClear" />
+
   <item type="id" name="btn_useHoldToPreview" />
   <item type="id" name="btn_useProxyForCalls" />
   <item type="id" name="btn_chatSwipes" />
@@ -756,6 +771,13 @@
   <item type="id" name="btn_circleBackspace" />
   <item type="id" name="btn_shareMyContact" />
   <item type="id" name="btn_showPinnedMessage" />
+  <item type="id" name="btn_aiNovel" />
+  <item type="id" name="btn_aiNovelReadLast" />
+  <item type="id" name="btn_aiNovelRecent50" />
+  <item type="id" name="btn_aiNovelRecent100" />
+  <item type="id" name="btn_aiNovelRecent200" />
+  <item type="id" name="btn_aiNovelRecent300" />
+  <item type="id" name="btn_aiNovelOpenSettings" />
   <item type="id" name="btn_botHelp" />
   <item type="id" name="btn_botSettings" />
   <item type="id" name="btn_sendScreenshotNotification" />

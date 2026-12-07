@@ -539,6 +539,10 @@ public class SettingsController extends ViewController<Void> implements
             case EinkPageEffect.DIRECTION_UP:
             default: view.setData(R.string.EinkPageRippleDirectionUp); break;
           }
+        } else if (itemId == R.id.btn_aiNovelSettings) {
+          view.setData(Settings.instance().isAiNovelConfigured()
+            ? R.string.AiNovelConfigured
+            : R.string.AiNovelNotSet);
         } else if (itemId == R.id.btn_notificationSettings) {
           if (notificationErrorDescriptionRes != 0) {
             if (notificationErrorDescriptionRes == R.string.NotificationsErrorErrorChat) {
@@ -643,6 +647,13 @@ public class SettingsController extends ViewController<Void> implements
     items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_einkPageRipple, 0, R.string.EinkPageRipple));
     items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
     items.add(new ListItem(ListItem.TYPE_VALUED_SETTING_COMPACT, R.id.btn_einkPageRippleDirection, 0, R.string.EinkPageRippleDirection));
+    items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
+    items.add(new ListItem(
+      ListItem.TYPE_VALUED_SETTING_COMPACT,
+      R.id.btn_aiNovelSettings,
+      0,
+      R.string.AiNovel
+    ));
     items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
 
     items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
@@ -1180,6 +1191,8 @@ public class SettingsController extends ViewController<Void> implements
       navigateTo(new SettingsSessionsController(context, tdlib));
     } else if (viewId == R.id.btn_einkPageRipple) {
       Settings.instance().setPageFlipRipple(adapter.toggleView(v));
+    } else if (viewId == R.id.btn_aiNovelSettings) {
+      navigateTo(new AiNovelSettingsController(context, tdlib));
     } else if (viewId == R.id.btn_einkPageRippleDirection) {
       showOptions(Lang.boldify(Lang.getString(R.string.EinkPageRippleDirection)), new int[] {
         R.id.btn_einkPageRippleDirectionUp, R.id.btn_einkPageRippleDirectionDown,

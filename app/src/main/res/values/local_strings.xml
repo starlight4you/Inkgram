@@ -23,6 +23,44 @@
   <string name="EinkPageRippleDirectionDown">向下</string>
   <string name="EinkPageRippleDirectionLeft">向左</string>
   <string name="EinkPageRippleDirectionRight">向右</string>
+
+  <!-- Inkgram: AI novel generation (OpenAI-compatible endpoint) -->
+  <string name="AiNovel">AI Novel</string>
+  <string name="AiNovelSettings">AI Novel Settings</string>
+  <string name="AiNovelSettingsDescription">Turn recent chat messages into a short novel with an OpenAI-compatible API. Chat content is sent to the endpoint you configure; generated novels are stored only in this app\'s private storage. Only the latest novel per chat is kept.</string>
+  <string name="AiNovelApiUrl">API endpoint</string>
+  <string name="AiNovelApiUrlHint">https://api.deepseek.com/v1/chat/completions</string>
+  <string name="AiNovelApiUrlDescription">OpenAI-compatible chat completions endpoint. A base URL such as https://api.deepseek.com is also accepted. Use HTTPS.</string>
+  <string name="AiNovelApiKey">API key</string>
+  <string name="AiNovelApiKeyHint">sk-...</string>
+  <string name="AiNovelApiKeyDescription">The key is stored on this device and sent only to the endpoint above. Get one from your API provider, such as DeepSeek or OpenAI.</string>
+  <string name="AiNovelModel">Model</string>
+  <string name="AiNovelModelHint">deepseek-chat</string>
+  <string name="AiNovelModelDescription">Model name used for the request, for example deepseek-chat or gpt-4o-mini.</string>
+  <string name="AiNovelNotSet">Not set</string>
+  <string name="AiNovelConfigured">Configured</string>
+  <string name="AiNovelOpenSettings">Open AI settings</string>
+  <string name="AiNovelNotConfigured">AI novel generation needs an OpenAI-compatible API. Set the endpoint and API key first.</string>
+  <string name="AiNovelPrivacyNote">Recent messages will be sent to your configured AI service. Avoid using this in chats with sensitive content.</string>
+  <string name="AiNovelReadLast">Read previous novel: %1$s</string>
+  <string name="AiNovelRecentCount">Last %1$d messages</string>
+  <string name="AiNovelReadingHistory">Reading chat history…</string>
+  <string name="AiNovelGenerating">Writing the novel…</string>
+  <string name="AiNovelNoMessages">No text messages found in the selected range.</string>
+  <string name="AiNovelFetchFailed">Could not read chat history: %1$s</string>
+  <string name="AiNovelFailed">AI request failed: %1$s</string>
+  <string name="AiNovelSaved">Novel generated and saved.</string>
+  <string name="AiNovelTitleFallback">%1$s · AI Novel</string>
+  <string name="AiNovelTest">Test connection</string>
+  <string name="AiNovelTesting">Testing connection…</string>
+  <string name="AiNovelTestSuccess">Connection works.</string>
+  <string name="AiNovelTestFailed">Connection failed: %1$s</string>
+  <string name="AiNovelReading">Reading</string>
+  <string name="AiNovelReaderFontSize">Reader font size</string>
+  <string name="AiNovelFontSizeValue">%1$d sp</string>
+  <string name="AiNovelClear">Delete generated novels</string>
+  <string name="AiNovelClearConfirm">Delete all AI novels generated on this device?</string>
+  <string name="AiNovelCleared">Generated novels deleted.</string>
   <!-- Inkgram intro: kept local so cloud packs cannot restore Telegram X branding. -->
   <string name="InkgramIntroTitle" translatable="false">Inkgram</string>
   <string name="InkgramIntroMessage">The world\'s **best messaging app for e-ink screens**.\nIt is **free** and **secure**.</string>
