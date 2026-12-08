@@ -12,7 +12,7 @@ on:
         description: Target architecture
         type: choice
         options: [arm64, arm32, both]
-        default: arm64
+        default: both
       sdk_flavor:
         description: Android compatibility (oldest selects API 16 arm32 / API 21 arm64)
         type: choice
@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        abi: ${{ inputs.abi == 'both' && fromJSON('["arm32", "arm64"]') || fromJSON(format('["{0}"]', inputs.abi || 'arm64')) }}
+        abi: ${{ inputs.abi == 'arm64' && fromJSON('["arm64"]') || inputs.abi == 'arm32' && fromJSON('["arm32"]') || fromJSON('["arm32", "arm64"]') }}
     env:
       INKGRAM_ABI: ${{ matrix.abi }}
     runs-on: ubuntu-24.04
@@ -201,7 +201,7 @@ jobs:
           if-no-files-found: error
 
   publish-nightly:
-    if: github.ref == 'refs/heads/main' && (inputs.build_type == '' || inputs.build_type == 'debug') && (inputs.abi == '' || inputs.abi == 'arm64') && (inputs.sdk_flavor == '' || inputs.sdk_flavor == 'latest')
+    if: (inputs.build_type == '' || inputs.build_type == 'debug') && (inputs.sdk_flavor == '' || inputs.sdk_flavor == 'latest') && (inputs.abi == '' || inputs.abi == 'both')
     name: Publish nightly release
     needs: latest-debug
     runs-on: ubuntu-24.04
@@ -212,17 +212,26 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Download debug APK
+      - name: Download arm64 APK
         uses: actions/download-artifact@v4
         with:
           name: inkgram-latest-debug-arm64
-          path: nightly
+          path: nightly/arm64
 
-      - name: Prepare stable nightly filename
+      - name: Download arm32 APK
+        uses: actions/download-artifact@v4
+        with:
+          name: inkgram-latest-debug-arm32
+          path: nightly/arm32
+
+      - name: Prepare nightly filenames
         run: |
-          apk="$(find nightly -type f -name '*.apk' -print -quit)"
-          test -n "$apk"
-          cp "$apk" nightly/Inkgram-nightly-arm64-v8a.apk
+          arm64_apk="$(find nightly/arm64 -type f -name '*.apk' -print -quit)"
+          arm32_apk="$(find nightly/arm32 -type f -name '*.apk' -print -quit)"
+          test -n "$arm64_apk"
+          test -n "$arm32_apk"
+          cp "$arm64_apk" nightly/Inkgram-nightly-arm64-v8a.apk
+          cp "$arm32_apk" nightly/Inkgram-nightly-arm32-v7a.apk
 
       - name: Create or update nightly release
         env:
@@ -233,9 +242,21 @@ jobs:
           version_name="$(sed -n 's/^version.name=//p' version.properties)"
           nightly_tag="v${version_name}-nightly.${nightly_date}.${short_sha}"
           nightly_title="v${version_name} Nightly ${nightly_date} (${short_sha})"
-          notes="Automated Inkgram nightly build from commit ${GITHUB_SHA}.\n\nThis is a separate prerelease channel and is not part of the formal version releases."
-          git tag "$nightly_tag" "$GITHUB_SHA"
-          git push origin "$nightly_tag"
-          gh release create "$nightly_tag" nightly/Inkgram-nightly-arm64-v8a.apk \
-            --repo "$GITHUB_REPOSITORY" --title "$nightly_title" \
-            --notes "$notes" --prerelease --latest=false --target "$GITHUB_SHA"
+          notes="$(printf 'Automated Inkgram nightly build from commit %s on branch %s.\n\nIncludes arm64-v8a and arm32-v7a APKs.\n\nThis is a separate prerelease channel and is not part of the formal version releases.' "$GITHUB_SHA" "$GITHUB_REF_NAME")"
+          if gh release view "$nightly_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$nightly_tag" \
+              nightly/Inkgram-nightly-arm64-v8a.apk \
+              nightly/Inkgram-nightly-arm32-v7a.apk \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$nightly_tag" \
+              --repo "$GITHUB_REPOSITORY" --title "$nightly_title" \
+              --notes "$notes" --prerelease
+          else
+            git tag "$nightly_tag" "$GITHUB_SHA"
+            git push origin "$nightly_tag"
+            gh release create "$nightly_tag" \
+              nightly/Inkgram-nightly-arm64-v8a.apk \
+              nightly/Inkgram-nightly-arm32-v7a.apk \
+              --repo "$GITHUB_REPOSITORY" --title "$nightly_title" \
+              --notes "$notes" --prerelease --latest=false --target "$GITHUB_SHA"
+          fi

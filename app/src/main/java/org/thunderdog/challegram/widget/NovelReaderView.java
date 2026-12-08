@@ -287,9 +287,17 @@ public class NovelReaderView extends View {
 
     textPaint.setColor(Theme.getColor(ColorId.text));
     int save = canvas.save();
-    // Clip to the page box, not to the view's padding: otherwise the first
-    // line of the next page peeks into the safety gap at the bottom.
-    canvas.clipRect(left, top, right, top + pageHeight);
+    // The page starts at the first line of the next page whose bottom did not
+    // fit; its top can still be inside pageHeight. Clip at the bottom of the
+    // last line of this page so that line cannot peek through.
+    int pageBottom = top + pageHeight;
+    if (page.endLine > page.startLine) {
+      pageBottom = Math.min(
+        pageBottom,
+        top + layout.getLineBottom(page.endLine - 1) - page.top
+      );
+    }
+    canvas.clipRect(left, top, right, pageBottom);
     canvas.translate(left, top - page.top);
     layout.draw(canvas);
     canvas.restoreToCount(save);

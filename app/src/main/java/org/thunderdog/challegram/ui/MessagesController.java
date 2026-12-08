@@ -4629,10 +4629,10 @@ public class MessagesController extends ViewController<MessagesController.Argume
     titles.append(Lang.getString(R.string.AiNovelRecentCount, 50));
     ids.append(R.id.btn_aiNovelRecent100);
     titles.append(Lang.getString(R.string.AiNovelRecentCount, 100));
-    ids.append(R.id.btn_aiNovelRecent200);
-    titles.append(Lang.getString(R.string.AiNovelRecentCount, 200));
     ids.append(R.id.btn_aiNovelRecent300);
     titles.append(Lang.getString(R.string.AiNovelRecentCount, 300));
+    ids.append(R.id.btn_aiNovelRecent1000);
+    titles.append(Lang.getString(R.string.AiNovelRecentCount, 1000));
     ids.append(R.id.btn_aiNovelOpenSettings);
     titles.append(Lang.getString(R.string.AiNovelOpenSettings));
 
@@ -4649,8 +4649,8 @@ public class MessagesController extends ViewController<MessagesController.Argume
           navigateTo(new AiNovelSettingsController(context(), tdlib));
         } else {
           int count = id == R.id.btn_aiNovelRecent50 ? 50
-            : id == R.id.btn_aiNovelRecent200 ? 200
             : id == R.id.btn_aiNovelRecent300 ? 300
+            : id == R.id.btn_aiNovelRecent1000 ? 1000
             : 100;
           startAiNovel(count);
         }

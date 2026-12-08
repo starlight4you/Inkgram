@@ -776,8 +776,8 @@
   <item type="id" name="btn_aiNovelReadLast" />
   <item type="id" name="btn_aiNovelRecent50" />
   <item type="id" name="btn_aiNovelRecent100" />
-  <item type="id" name="btn_aiNovelRecent200" />
   <item type="id" name="btn_aiNovelRecent300" />
+  <item type="id" name="btn_aiNovelRecent1000" />
   <item type="id" name="btn_aiNovelOpenSettings" />
   <item type="id" name="btn_botHelp" />
   <item type="id" name="btn_botSettings" />
