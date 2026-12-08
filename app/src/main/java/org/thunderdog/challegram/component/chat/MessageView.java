@@ -602,13 +602,16 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
     int[] screenLocation = new int[2];
     getLocationOnScreen(screenLocation);
     float screenX = screenLocation[0] + msg.centerX();
-    float screenY = screenLocation[1] + msg.centerY();
-    if (screenX == 0f && screenY == 0f) {
-      screenX = x > 0f && x <= getWidth() ? x : getWidth() / 2f;
-      screenY = y > 0f && y <= getHeight() ? y : getHeight() / 2f;
+    float screenTop = screenLocation[1] + msg.findTopEdge();
+    float screenBottom = screenLocation[1] + msg.getHeight();
+    if ((screenLocation[0] == 0 && screenLocation[1] == 0) || (screenX == 0f && screenTop == 0f && screenBottom == 0f)) {
+      screenX = Float.NaN;
+      screenTop = Float.NaN;
+      screenBottom = Float.NaN;
     }
     final float anchorX = screenX;
-    final float anchorY = screenY;
+    final float anchorTop = screenTop;
+    final float anchorBottom = screenBottom;
 
     if (msg.isEventLog()) {
       msg.checkTranslatableText(() -> showEventLogOptions(m, msg));
@@ -625,7 +628,7 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
         icons.clear();
         StringList strings2 = new StringList(6);
         Object tag2 = fillMessageOptions(m, msg, sender, ids, icons, strings2, false);
-        m.showMessageOptions(msg, ids.get(), strings2.get(), icons.get(), tag2, sender, false, anchorX, anchorY);
+        m.showMessageOptions(msg, ids.get(), strings2.get(), icons.get(), tag2, sender, false, anchorX, anchorTop, anchorBottom);
       });
 
       return true;
@@ -1190,6 +1193,12 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
       }
     }
 
+    if (msg.canBeSelected() && !ids.contains(R.id.btn_messageSelect)) {
+      ids.append(R.id.btn_messageSelect);
+      icons.append(R.drawable.baseline_playlist_add_check_24);
+      strings.append(R.string.Select);
+    }
+
     if (moreOptions > 1) {
       ids.append(R.id.btn_messageMore);
       icons.append(R.drawable.baseline_more_horiz_24);
@@ -1394,11 +1403,14 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
       return false;
     }
     MessagesController m = (MessagesController) c;
-    if (msg.canBeSelected()) {
-      selectMessage(m, msg, touchX, touchY);
-      return true;
+    if (m.inSelectMode()) {
+      if (msg.canBeSelected()) {
+        selectMessage(m, msg, touchX, touchY);
+        return true;
+      }
+      return false;
     }
-    return false;
+    return onMessageClickImpl(touchX, touchY, null);
   }
 
   public void shake (boolean isPositive) {

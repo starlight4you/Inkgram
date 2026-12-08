@@ -4849,7 +4849,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   public void showMessageOptions (TGMessage msg, int[] ids, String[] options, int[] icons, Object selectedMessageTag, TdApi.ChatMember selectedMessageSender, boolean disableMessageMetadata, float screenX, float screenY) {
-    showMessageOptions(new MessageContext(msg, selectedMessageTag, selectedMessageSender, disableMessageMetadata), ids, options, icons, screenX, screenY);
+    showMessageOptions(new MessageContext(msg, selectedMessageTag, selectedMessageSender, disableMessageMetadata), ids, options, icons, screenX, screenY, screenY);
+  }
+
+  public void showMessageOptions (TGMessage msg, int[] ids, String[] options, int[] icons, Object selectedMessageTag, TdApi.ChatMember selectedMessageSender, boolean disableMessageMetadata, float screenX, float screenTop, float screenBottom) {
+    showMessageOptions(new MessageContext(msg, selectedMessageTag, selectedMessageSender, disableMessageMetadata), ids, options, icons, screenX, screenTop, screenBottom);
   }
 
   private static OptionItem readItem (Tdlib tdlib, int readDate) {
@@ -4865,6 +4869,10 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   public void showMessageOptions (MessageContext messageContext, int[] ids, String[] options, int[] icons, float screenX, float screenY) {
+    showMessageOptions(messageContext, ids, options, icons, screenX, screenY, screenY);
+  }
+
+  public void showMessageOptions (MessageContext messageContext, int[] ids, String[] options, int[] icons, float screenX, float screenTop, float screenBottom) {
     final TGMessage msg = messageContext.message;
     SpannableStringBuilder b = new SpannableStringBuilder();
     if (chat != null) {
@@ -4993,7 +5001,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
           }
           Options messageOptions = messageOptionsBuilder.build();
           if (!messageContext.disableMetadata && msg.canBeReacted()) {
-            showMessageMenu(messageOptions, messageContext.message, messageHandler, screenX, screenY);
+            showMessageMenu(messageOptions, messageContext.message, messageHandler, screenX, screenTop, screenBottom);
           } else {
             PopupLayout popupLayout = showOptions(messageOptions, messageHandler);
             patchReadReceiptsOptions(popupLayout, messageContext);
@@ -5049,7 +5057,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     return result;
   }
 
-  private PopupLayout showMessageMenu (Options options, TGMessage message, OptionDelegate optionsDelegate, float screenX, float screenY) {
+  private PopupLayout showMessageMenu (Options options, TGMessage message, OptionDelegate optionsDelegate, float screenX, float screenTop, float screenBottom) {
     if (isMessageOptionsVisible) {
       return null;
     }
@@ -5101,27 +5109,30 @@ public class MessagesController extends ViewController<MessagesController.Argume
     int topLimit = HeaderView.getTopOffset() + Screen.dp(8f);
 
     int left, top;
-    if (Float.isNaN(screenX) || Float.isNaN(screenY) || (screenX == 0f && screenY == 0f)) {
+    boolean hasAnchor = !Float.isNaN(screenX) && !Float.isNaN(screenTop) && !Float.isNaN(screenBottom)
+      && (screenX != 0f || screenTop != 0f || screenBottom != 0f);
+    if (!hasAnchor) {
       left = (screenWidth - menuWidth) / 2;
       top = (screenHeight - menuHeight) / 2;
     } else {
       left = (int) (screenX - menuWidth / 2f);
-      int below = (int) screenY + margin;
-      int above = (int) screenY - menuHeight - margin;
+      int below = (int) screenBottom + margin;
+      int above = (int) screenTop - menuHeight - margin;
       if (below + menuHeight <= screenHeight - margin) {
         top = below;
       } else if (above >= topLimit) {
         top = above;
       } else {
-        top = (int) (screenY - menuHeight / 2f);
+        top = Math.max(topLimit, Math.min(below, screenHeight - menuHeight - margin));
       }
     }
     left = Math.max(margin, Math.min(left, screenWidth - menuWidth - margin));
     top = Math.max(topLimit, Math.min(top, screenHeight - menuHeight - margin));
 
+    // Margins survive the popup reveal animation, while translationY is reset each frame.
+    params.leftMargin = left;
+    params.topMargin = top;
     popupLayout.showCenteredPopupView(menuView);
-    menuView.setTranslationX(left);
-    menuView.setTranslationY(top);
     prepareToShowMessageOptions();
     hideCursorsForInputView();
     return popupLayout;
