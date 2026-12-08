@@ -112,11 +112,16 @@ public class MessageMenuView extends FrameLayoutFix {
     ));
 
     int actionHeight = 0;
+    ViewController.OptionItem moreItem = null;
     for (int i = 0; i < options.items.length; i++) {
       ViewController.OptionItem item = options.items[i];
       if (item == ViewController.OptionItem.SEPARATOR) {
         actions.addView(createDivider());
         actionHeight += Screen.dp(1f);
+        continue;
+      }
+      if (item.id == R.id.btn_messageMore) {
+        moreItem = item;
         continue;
       }
       TextView row = OptionsLayout.genOptionView(
@@ -137,16 +142,18 @@ public class MessageMenuView extends FrameLayoutFix {
       actions.addView(row);
       actionHeight += Screen.dp(OPTION_HEIGHT_DP);
       if (i + 1 < options.items.length
-        && options.items[i + 1] != ViewController.OptionItem.SEPARATOR) {
+        && options.items[i + 1] != ViewController.OptionItem.SEPARATOR
+        && options.items[i + 1].id != R.id.btn_messageMore) {
         actions.addView(createDivider());
         actionHeight += Screen.dp(1f);
       }
     }
 
     int reactionHeight = reactionsVisible ? Screen.dp(REACTION_BAR_HEIGHT_DP + 1) : 0;
+    int maxRowsHeight = Screen.dp(OPTION_HEIGHT_DP * 4 + 4);
     int maxActionHeight = Math.max(
       Screen.dp(OPTION_HEIGHT_DP),
-      Screen.currentHeight() - Screen.dp(SCREEN_VERTICAL_RESERVE_DP) - reactionHeight
+      Math.min(Screen.currentHeight() - Screen.dp(SCREEN_VERTICAL_RESERVE_DP) - reactionHeight, maxRowsHeight)
     );
     int visibleActionHeight = Math.min(actionHeight, maxActionHeight);
     actionsScroll.setLayoutParams(new LinearLayout.LayoutParams(
@@ -155,6 +162,26 @@ public class MessageMenuView extends FrameLayoutFix {
     ));
     actionsScroll.addView(actions);
     content.addView(actionsScroll);
+
+    if (moreItem != null) {
+      content.addView(createDivider());
+      TextView moreRow = OptionsLayout.genOptionView(
+        context,
+        moreItem.id,
+        moreItem.name,
+        moreItem.textColor,
+        moreItem.icon,
+        moreItem.iconColor,
+        this::onOptionClicked,
+        null,
+        null
+      );
+      moreRow.setLayoutParams(new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        Screen.dp(OPTION_HEIGHT_DP)
+      ));
+      content.addView(moreRow);
+    }
   }
 
   private GradientDrawable createCardBackground () {

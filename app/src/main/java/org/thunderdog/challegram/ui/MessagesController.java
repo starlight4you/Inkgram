@@ -5101,7 +5101,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     int topLimit = HeaderView.getTopOffset() + Screen.dp(8f);
 
     int left, top;
-    if (Float.isNaN(screenX) || Float.isNaN(screenY)) {
+    if (Float.isNaN(screenX) || Float.isNaN(screenY) || (screenX == 0f && screenY == 0f)) {
       left = (screenWidth - menuWidth) / 2;
       top = (screenHeight - menuHeight) / 2;
     } else {
@@ -5113,15 +5113,15 @@ public class MessagesController extends ViewController<MessagesController.Argume
       } else if (above >= topLimit) {
         top = above;
       } else {
-        top = Math.max(topLimit, Math.min(below, screenHeight - menuHeight - margin));
+        top = (int) (screenY - menuHeight / 2f);
       }
     }
     left = Math.max(margin, Math.min(left, screenWidth - menuWidth - margin));
     top = Math.max(topLimit, Math.min(top, screenHeight - menuHeight - margin));
-    params.leftMargin = left;
-    params.topMargin = top;
 
     popupLayout.showCenteredPopupView(menuView);
+    menuView.setTranslationX(left);
+    menuView.setTranslationY(top);
     prepareToShowMessageOptions();
     hideCursorsForInputView();
     return popupLayout;

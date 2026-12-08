@@ -599,10 +599,10 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
   private boolean onMessageClickImpl (float x, float y, @Nullable TdApi.ChatMember sender) {
     MessagesController m = msg.messagesController();
     boolean isSent = !msg.isNotSent();
-    int[] windowLocation = new int[2];
-    getLocationInWindow(windowLocation);
-    float screenX = windowLocation[0] + x;
-    float screenY = windowLocation[1] + y;
+    int[] screenLocation = new int[2];
+    getLocationOnScreen(screenLocation);
+    float screenX = screenLocation[0] + (x > 0f && x <= getWidth() ? x : getWidth() / 2f);
+    float screenY = screenLocation[1] + (y > 0f && y <= getHeight() ? y : getHeight() / 2f);
 
     if (msg.isEventLog()) {
       msg.checkTranslatableText(() -> showEventLogOptions(m, msg));
