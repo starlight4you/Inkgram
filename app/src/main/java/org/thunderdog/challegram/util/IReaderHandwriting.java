@@ -40,6 +40,14 @@ public final class IReaderHandwriting implements SurfaceHolder.Callback, java.io
 
   public static IReaderHandwriting create (Context context, FrameLayout host, Listener listener) {
     IReaderHandwriting bridge = new IReaderHandwriting(host, listener);
+    // Ocean 4 Plus has a finger-only panel whose input mapper rotates/scales
+    // raw events. Its framebuffer handwriting path bypasses that mapping and
+    // produces displaced strokes. Keep MotionEvent coordinates for this model;
+    // both live ink and exported strokes then use the same DrawingView space.
+    if ("Ocean 4 Plus".equalsIgnoreCase(android.os.Build.MODEL.replace('_', ' '))) {
+      Log.i("IReaderHandwriting: using mapped Android touch coordinates on Ocean 4 Plus");
+      return bridge;
+    }
     try {
       Class<?> type = Class.forName("android.eink.view.HWSurfaceView");
       bridge.api = Class.forName("android.eink.view.IFBHandSurface");

@@ -91,7 +91,6 @@ import me.vkryl.core.ColorUtils;
 import me.vkryl.core.MathUtils;
 import me.vkryl.core.StringUtils;
 import me.vkryl.core.collection.IntList;
-import me.vkryl.core.lambda.CancellableRunnable;
 import tgx.td.ChatId;
 
 public class DrawerController extends ViewController<Void> implements View.OnClickListener, Settings.ProxyChangeListener, GlobalAccountListener, GlobalCountersListener, BaseView.CustomControllerProvider, BaseView.ActionListProvider, View.OnLongClickListener, TdlibSettingsManager.NotificationProblemListener, TdlibOptionListener, SessionListener, GlobalTokenStateListener, SystemBackEventListener {
@@ -295,7 +294,7 @@ public class DrawerController extends ViewController<Void> implements View.OnCli
       proxyItem.setSelected(Settings.instance().getEffectiveProxyId() != Settings.PROXY_ID_NONE);
       items.add(proxyItem);
     }
-    items.add(new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_help, R.drawable.baseline_help_24, R.string.Help));
+    items.add(new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_help, R.drawable.baseline_help_24, R.string.InkgramCommunityFeedback));
     items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
     // Inkgram: night mode drawer toggle removed (theme is locked to light EInk).
     if (Test.NEED_CLICK) {
@@ -791,7 +790,7 @@ public class DrawerController extends ViewController<Void> implements View.OnCli
 
   // Other
 
-  private CancellableRunnable supportOpen;
+  private static final String INKGRAM_COMMUNITY_URL = "https://t.me/+zi8l-TMj-Bc4Njc1";
 
   private boolean needAnimationDelay;
 
@@ -875,8 +874,9 @@ public class DrawerController extends ViewController<Void> implements View.OnCli
         context.currentTdlib().ui().openProxySettings(context.navigation().getCurrentStackItem(), false);
       }
     } else if (viewId == R.id.btn_help) {
-      cancelSupportOpen();
-      supportOpen = context.currentTdlib().ui().openSupport(context.navigation().getCurrentStackItem());
+      close(0f, () -> context.currentTdlib().ui().openInternalLinkType(
+        context.navigation().getCurrentStackItem(), INKGRAM_COMMUNITY_URL,
+        new TdApi.InternalLinkTypeChatInvite(INKGRAM_COMMUNITY_URL), null, null));
     } else if (viewId == R.id.btn_invite) {
       context.currentTdlib().cache().getInviteText(text -> {
         if (isVisible() && !isDestroyed()) {
@@ -904,13 +904,6 @@ public class DrawerController extends ViewController<Void> implements View.OnCli
     shareTextOnClose = null;
 
     Intents.shareText(text);
-  }
-
-  private void cancelSupportOpen () {
-    if (supportOpen != null) {
-      supportOpen.cancel();
-      supportOpen = null;
-    }
   }
 
   private void openChat (final Tdlib tdlib, final long chatId) {
@@ -1294,8 +1287,6 @@ public class DrawerController extends ViewController<Void> implements View.OnCli
         recyclerView.setItemAnimator(recyclerAnimator);
         checkSettingsClickBait();
       }
-      cancelSupportOpen();
-
       float translation, oldTranslation;
 
       if (Lang.rtl()) {

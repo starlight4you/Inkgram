@@ -318,6 +318,25 @@ public class Lang {
   private static String getStringImpl (@Nullable TdApi.LanguagePackInfo languagePackInfo, @StringRes int resId, boolean allowCloud) {
     if (resId == 0)
       throw new Resources.NotFoundException("resId == 0");
+    // Inkgram-only copy follows the in-app language, independent of system/cloud strings.
+    if (resId == R.string.InkgramCommunityFeedback) {
+      if (languagePackInfo == null)
+        languagePackInfo = Settings.instance().getLanguagePackInfo();
+      String code = languagePackInfo.id;
+      if (StringUtils.isEmpty(code) || code.charAt(0) == 'X') {
+        code = !StringUtils.isEmpty(languagePackInfo.baseLanguagePackId) ? languagePackInfo.baseLanguagePackId : languagePackInfo.pluralCode;
+      }
+      Locale locale = androidx.core.os.LocaleListCompat.forLanguageTags(
+        StringUtils.isEmpty(code) ? "en" : code.replace('_', '-')).get(0);
+      Resources resources = UI.getResources();
+      Configuration configuration = new Configuration(resources.getConfiguration());
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+        configuration.setLocale(locale);
+      } else {
+        configuration.locale = locale;
+      }
+      return new Resources(resources.getAssets(), resources.getDisplayMetrics(), configuration).getString(resId);
+    }
     if (allowCloud) {
       if (languagePackInfo == null)
         languagePackInfo = Settings.instance().getLanguagePackInfo();

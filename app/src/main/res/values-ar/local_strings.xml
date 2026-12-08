@@ -13,4 +13,5 @@
   <string name="EinkPageRippleDirectionRight">يمين</string>
   <!-- Inkgram intro: kept local so cloud packs cannot restore Telegram X branding. -->
   <string name="InkgramIntroMessage">تطبيق المراسلة **الأنسب لشاشات الحبر الإلكتروني** في العالم.\nإنه **مجاني** و**آمن**.</string>
+  <string name="InkgramCommunityFeedback">المجتمع والملاحظات</string>
 </resources>

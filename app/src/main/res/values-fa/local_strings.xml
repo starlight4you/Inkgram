@@ -13,4 +13,5 @@
   <string name="EinkPageRippleDirectionRight">راست</string>
   <!-- Inkgram intro: kept local so cloud packs cannot restore Telegram X branding. -->
   <string name="InkgramIntroMessage">**مناسب‌ترین پیام‌رسان جهان برای نمایشگرهای جوهر الکترونیکی**.\n**رایگان** و **امن** است.</string>
+  <string name="InkgramCommunityFeedback">گفت‌وگو و بازخورد</string>
 </resources>

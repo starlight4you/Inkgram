@@ -13,4 +13,5 @@
   <string name="EinkPageRippleDirectionRight">ขวา</string>
   <!-- Inkgram intro: kept local so cloud packs cannot restore Telegram X branding. -->
   <string name="InkgramIntroMessage">แอปแชตที่**เหมาะกับหน้าจออีอิงก์ที่สุดในโลก**\n**ฟรี**และ**ปลอดภัย**</string>
+  <string name="InkgramCommunityFeedback">ชุมชนและข้อเสนอแนะ</string>
 </resources>

@@ -13,4 +13,5 @@
   <string name="EinkPageRippleDirectionRight">Naar rechts</string>
   <!-- Inkgram intro: kept local so cloud packs cannot restore Telegram X branding. -->
   <string name="InkgramIntroMessage">De **beste chatapp ter wereld voor e-inkschermen**.\n**Gratis** en **veilig**.</string>
+  <string name="InkgramCommunityFeedback">Community en feedback</string>
 </resources>
