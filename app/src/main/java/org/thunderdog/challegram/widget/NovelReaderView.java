@@ -170,6 +170,9 @@ public class NovelReaderView extends View {
       invalidate();
       return;
     }
+    // CJK fallback fonts can paint below StaticLayout's line box. Keep the
+    // last line away from the clip boundary so its descenders are never cut.
+    final int pageHeight = Math.max(1, height - Screen.dp(24f));
 
     int anchor = 0;
     if (!pages.isEmpty() && currentPage >= 0 && currentPage < pages.size()) {
@@ -239,7 +242,7 @@ public class NovelReaderView extends View {
           continue;
         }
       }
-      if (lineBottom - pageTop > height && line > pageStartLine) {
+      if (lineBottom - pageTop > pageHeight && line > pageStartLine) {
         pages.add(new Page(pageStartLine, line, pageTop, layout.getLineStart(pageStartLine)));
         pageStartLine = line;
         pageTop = lineTop;

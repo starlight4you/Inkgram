@@ -61,6 +61,7 @@
   <string name="AiNovelClear">Delete generated novels</string>
   <string name="AiNovelClearConfirm">Delete all AI novels generated on this device?</string>
   <string name="AiNovelCleared">Generated novels deleted.</string>
+  <string name="AiNovelShareFailed">Could not create the text file.</string>
   <!-- Inkgram intro: kept local so cloud packs cannot restore Telegram X branding. -->
   <string name="InkgramIntroTitle" translatable="false">Inkgram</string>
   <string name="InkgramIntroMessage">The world\'s **best messaging app for e-ink screens**.\nIt is **free** and **secure**.</string>

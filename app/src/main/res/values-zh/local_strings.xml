@@ -49,6 +49,7 @@
   <string name="AiNovelClear">删除已生成的小说</string>
   <string name="AiNovelClearConfirm">确定删除本机生成的所有 AI 小说吗？</string>
   <string name="AiNovelCleared">已删除生成的小说。</string>
+  <string name="AiNovelShareFailed">无法创建文本文件。</string>
   <string name="DrawingTitle">绘图</string>
   <string name="DrawingUndo">撤销</string>
   <string name="DrawingColor">颜色</string>
