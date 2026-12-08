@@ -164,19 +164,20 @@ jobs:
             settings.pluginManagement.repositories {
               mavenCentral()
               gradlePluginPortal()
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
             }
           }
           EOF
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             echo "Resolving Gradle plugins (attempt $attempt)..."
             if ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" :vkryl:td:generateTdlibFunctions -PuseLegacyNdk="$INKGRAM_LEGACY_NDK" --no-daemon; then
               break
             fi
-            if [ "$attempt" = 3 ]; then
-              echo "Gradle plugin resolution failed after 3 attempts" >&2
+            if [ "$attempt" = 5 ]; then
+              echo "Gradle plugin resolution failed after 5 attempts" >&2
               exit 1
             fi
-            sleep 20
+            sleep $((attempt * 20))
           done
           cat > vkryl/td/src/generated/kotlin/tgx/td/TdCiCompat.kt <<'EOF'
           @file:JvmName("Td")
