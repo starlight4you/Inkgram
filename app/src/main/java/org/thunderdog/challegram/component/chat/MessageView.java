@@ -601,8 +601,14 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
     boolean isSent = !msg.isNotSent();
     int[] screenLocation = new int[2];
     getLocationOnScreen(screenLocation);
-    float screenX = screenLocation[0] + (x > 0f && x <= getWidth() ? x : getWidth() / 2f);
-    float screenY = screenLocation[1] + (y > 0f && y <= getHeight() ? y : getHeight() / 2f);
+    float screenX = screenLocation[0] + msg.centerX();
+    float screenY = screenLocation[1] + msg.centerY();
+    if (screenX == 0f && screenY == 0f) {
+      screenX = x > 0f && x <= getWidth() ? x : getWidth() / 2f;
+      screenY = y > 0f && y <= getHeight() ? y : getHeight() / 2f;
+    }
+    final float anchorX = screenX;
+    final float anchorY = screenY;
 
     if (msg.isEventLog()) {
       msg.checkTranslatableText(() -> showEventLogOptions(m, msg));
@@ -619,7 +625,7 @@ public class MessageView extends SparseDrawableView implements Destroyable, Draw
         icons.clear();
         StringList strings2 = new StringList(6);
         Object tag2 = fillMessageOptions(m, msg, sender, ids, icons, strings2, false);
-        m.showMessageOptions(msg, ids.get(), strings2.get(), icons.get(), tag2, sender, false, screenX, screenY);
+        m.showMessageOptions(msg, ids.get(), strings2.get(), icons.get(), tag2, sender, false, anchorX, anchorY);
       });
 
       return true;

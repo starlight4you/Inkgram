@@ -28,6 +28,7 @@ import org.drinkless.tdlib.Client;
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.config.Config;
+import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.data.TD;
 import org.thunderdog.challegram.data.TGMessage;
 import org.thunderdog.challegram.data.TGReaction;
@@ -112,6 +113,7 @@ public class MessageMenuView extends FrameLayoutFix {
     ));
 
     int actionHeight = 0;
+    int normalActionCount = 0;
     ViewController.OptionItem moreItem = null;
     for (int i = 0; i < options.items.length; i++) {
       ViewController.OptionItem item = options.items[i];
@@ -141,6 +143,7 @@ public class MessageMenuView extends FrameLayoutFix {
       ));
       actions.addView(row);
       actionHeight += Screen.dp(OPTION_HEIGHT_DP);
+      normalActionCount++;
       if (i + 1 < options.items.length
         && options.items[i + 1] != ViewController.OptionItem.SEPARATOR
         && options.items[i + 1].id != R.id.btn_messageMore) {
@@ -155,6 +158,14 @@ public class MessageMenuView extends FrameLayoutFix {
       Screen.dp(OPTION_HEIGHT_DP),
       Math.min(Screen.currentHeight() - Screen.dp(SCREEN_VERTICAL_RESERVE_DP) - reactionHeight, maxRowsHeight)
     );
+    if (moreItem == null && normalActionCount > 4) {
+      moreItem = new ViewController.OptionItem(
+        R.id.btn_messageMore,
+        Lang.getString(R.string.MoreMessageOptions),
+        ViewController.OptionColor.NORMAL,
+        R.drawable.baseline_more_horiz_24
+      );
+    }
     int visibleActionHeight = Math.min(actionHeight, maxActionHeight);
     actionsScroll.setLayoutParams(new LinearLayout.LayoutParams(
       ViewGroup.LayoutParams.MATCH_PARENT,
