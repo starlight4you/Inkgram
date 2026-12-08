@@ -106,6 +106,7 @@ import org.thunderdog.challegram.component.chat.JoinRequestsView;
 import org.thunderdog.challegram.component.chat.MessageSenderButton;
 import org.thunderdog.challegram.component.chat.MessageView;
 import org.thunderdog.challegram.component.chat.MessageViewGroup;
+import org.thunderdog.challegram.component.chat.MessageMenuView;
 import org.thunderdog.challegram.component.chat.MessagesAdapter;
 import org.thunderdog.challegram.component.chat.MessagesHolder;
 import org.thunderdog.challegram.component.chat.MessagesLayout;
@@ -4844,7 +4845,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   public void showMessageOptions (TGMessage msg, int[] ids, String[] options, int[] icons, Object selectedMessageTag, TdApi.ChatMember selectedMessageSender, boolean disableMessageMetadata) {
-    showMessageOptions(new MessageContext(msg, selectedMessageTag, selectedMessageSender, disableMessageMetadata), ids, options, icons);
+    showMessageOptions(msg, ids, options, icons, selectedMessageTag, selectedMessageSender, disableMessageMetadata, Float.NaN, Float.NaN);
+  }
+
+  public void showMessageOptions (TGMessage msg, int[] ids, String[] options, int[] icons, Object selectedMessageTag, TdApi.ChatMember selectedMessageSender, boolean disableMessageMetadata, float screenX, float screenY) {
+    showMessageOptions(new MessageContext(msg, selectedMessageTag, selectedMessageSender, disableMessageMetadata), ids, options, icons, screenX, screenY);
   }
 
   private static OptionItem readItem (Tdlib tdlib, int readDate) {
@@ -4856,6 +4861,10 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   public void showMessageOptions (MessageContext messageContext, int[] ids, String[] options, int[] icons) {
+    showMessageOptions(messageContext, ids, options, icons, Float.NaN, Float.NaN);
+  }
+
+  public void showMessageOptions (MessageContext messageContext, int[] ids, String[] options, int[] icons, float screenX, float screenY) {
     final TGMessage msg = messageContext.message;
     SpannableStringBuilder b = new SpannableStringBuilder();
     if (chat != null) {
@@ -4984,19 +4993,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
           }
           Options messageOptions = messageOptionsBuilder.build();
           if (!messageContext.disableMetadata && msg.canBeReacted()) {
-            PopupLayout popupLayout = showMessageOptions(messageOptions, messageContext.message, null, messageHandler);
-            if (expectAgain && popupLayout != null) {
-              inject.set((loadedReadDate) -> {
-                if (!popupLayout.isDestroyed() && loadedReadDate.getConstructor() == TdApi.MessageReadDateRead.CONSTRUCTOR) {
-                  OptionItem item = readItem(tdlib, ((TdApi.MessageReadDateRead) loadedReadDate).readDate);
-                  messageOptionsBuilder.subtitle(item);
-                  MessageOptionsController c = ((MessageOptionsPagerController) popupLayout.getBoundController()).findOptionsController();
-                  if (c != null) {
-                    c.updateSubtitle(messageOptionsBuilder.build());
-                  }
-                }
-              });
-            }
+            showMessageMenu(messageOptions, messageContext.message, messageHandler, screenX, screenY);
           } else {
             PopupLayout popupLayout = showOptions(messageOptions, messageHandler);
             patchReadReceiptsOptions(popupLayout, messageContext);
@@ -5050,6 +5047,84 @@ public class MessagesController extends ViewController<MessagesController.Argume
     prepareToShowMessageOptions();
     hideCursorsForInputView();
     return result;
+  }
+
+  private PopupLayout showMessageMenu (Options options, TGMessage message, OptionDelegate optionsDelegate, float screenX, float screenY) {
+    if (isMessageOptionsVisible) {
+      return null;
+    }
+    isMessageOptionsVisible = true;
+
+    PopupLayout popupLayout = new PopupLayout(context);
+    popupLayout.setTag(this);
+    popupLayout.init(true);
+    popupLayout.setNeedFullScreen(true);
+    popupLayout.setDismissListener(new PopupLayout.DismissListener() {
+      @Override
+      public void onPopupDismiss (PopupLayout popup) {
+        optimizeEmojiLayoutForOptionsWindow(false);
+        isMessageOptionsVisible = false;
+      }
+
+      @Override
+      public void onPopupDismissPrepare (PopupLayout popup) {
+        onHideMessageOptions();
+      }
+    });
+
+    MessageMenuView menuView = new MessageMenuView(
+      context,
+      this,
+      options,
+      message,
+      optionsDelegate,
+      () -> popupLayout.hideWindow(true)
+    );
+
+    int maxWidth = Math.min(Screen.currentWidth() - Screen.dp(16f), Screen.dp(360f));
+    FrameLayoutFix.LayoutParams params = FrameLayoutFix.newParams(
+      maxWidth,
+      ViewGroup.LayoutParams.WRAP_CONTENT,
+      Gravity.TOP | Gravity.LEFT
+    );
+    menuView.setLayoutParams(params);
+    menuView.measure(
+      View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.EXACTLY),
+      View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    );
+
+    int screenWidth = Screen.currentWidth();
+    int screenHeight = Screen.currentHeight();
+    int menuWidth = menuView.getMeasuredWidth();
+    int menuHeight = menuView.getMeasuredHeight();
+    int margin = Screen.dp(8f);
+    int topLimit = HeaderView.getTopOffset() + Screen.dp(8f);
+
+    int left, top;
+    if (Float.isNaN(screenX) || Float.isNaN(screenY)) {
+      left = (screenWidth - menuWidth) / 2;
+      top = (screenHeight - menuHeight) / 2;
+    } else {
+      left = (int) (screenX - menuWidth / 2f);
+      int below = (int) screenY + margin;
+      int above = (int) screenY - menuHeight - margin;
+      if (below + menuHeight <= screenHeight - margin) {
+        top = below;
+      } else if (above >= topLimit) {
+        top = above;
+      } else {
+        top = Math.max(topLimit, Math.min(below, screenHeight - menuHeight - margin));
+      }
+    }
+    left = Math.max(margin, Math.min(left, screenWidth - menuWidth - margin));
+    top = Math.max(topLimit, Math.min(top, screenHeight - menuHeight - margin));
+    params.leftMargin = left;
+    params.topMargin = top;
+
+    popupLayout.showCenteredPopupView(menuView);
+    prepareToShowMessageOptions();
+    hideCursorsForInputView();
+    return popupLayout;
   }
 
   private boolean needShowKeyboardAfterHideMessageOptions;
