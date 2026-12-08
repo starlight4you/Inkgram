@@ -5129,10 +5129,17 @@ public class MessagesController extends ViewController<MessagesController.Argume
     left = Math.max(margin, Math.min(left, screenWidth - menuWidth - margin));
     top = Math.max(topLimit, Math.min(top, screenHeight - menuHeight - margin));
 
-    // Margins survive the popup reveal animation, while translationY is reset each frame.
+    // PopupLayout resets direct children margins to system insets while measuring,
+    // so the card is placed inside a full-screen container that keeps its own margins.
     params.leftMargin = left;
     params.topMargin = top;
-    popupLayout.showCenteredPopupView(menuView);
+    FrameLayoutFix container = new FrameLayoutFix(context);
+    container.setLayoutParams(FrameLayoutFix.newParams(
+      ViewGroup.LayoutParams.MATCH_PARENT,
+      ViewGroup.LayoutParams.MATCH_PARENT
+    ));
+    container.addView(menuView, params);
+    popupLayout.showCenteredPopupView(container);
     prepareToShowMessageOptions();
     hideCursorsForInputView();
     return popupLayout;
