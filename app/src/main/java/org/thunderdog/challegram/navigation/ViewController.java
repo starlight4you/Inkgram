@@ -2548,10 +2548,18 @@ public abstract class ViewController<T> implements Future<View>, ThemeChangeList
     }
 
     optionsWrap.setInfo(this, tdlib(), options.info, false, options.maxLineCount);
-    optionsWrap.setLayoutParams(FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+    int dialogWidth = Math.min(
+      Screen.currentWidth() - Screen.dp(32f),
+      Screen.dp(360f)
+    );
+    optionsWrap.setLayoutParams(FrameLayoutFix.newParams(
+      dialogWidth,
+      ViewGroup.LayoutParams.WRAP_CONTENT,
+      Gravity.CENTER
+    ));
 
     ShadowView shadowView = new ShadowView(context);
-    shadowView.setSimpleTopShadow(true);
+    shadowView.setSimpleTopShadow(true, this);
     optionsWrap.addView(shadowView, 0);
     addThemeInvalidateListener(shadowView);
 
@@ -2571,7 +2579,6 @@ public abstract class ViewController<T> implements Future<View>, ThemeChangeList
         }
       };
     }
-    int totalHeight = shadowView.getLayoutParams().height + optionsWrap.getTextHeight() + extraBottomInsetWithoutIme;
     int index = 0;
     for (OptionItem item : options.items) {
       if (item == OptionItem.SEPARATOR) {
@@ -2586,7 +2593,6 @@ public abstract class ViewController<T> implements Future<View>, ThemeChangeList
         addThemeInvalidateListener(shadowViewTop);
         optionsWrap.addView(shadowViewTop, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(6f)));
         index++;
-        totalHeight += shadowViewBottom.getLayoutParams().height + shadowViewTop.getLayoutParams().height;
         continue;
       }
       TextView text = OptionsLayout.genOptionView(context, item.id, item.name, item.textColor, item.icon, item.iconColor, onClickListener, getThemeListeners(), forcedTheme);
@@ -2599,14 +2605,13 @@ public abstract class ViewController<T> implements Future<View>, ThemeChangeList
       }
       optionsWrap.addView(text);
       index++;
-      totalHeight += text.getLayoutParams().height;
     }
 
     // Window
 
-    popupLayout.showSimplePopupView(optionsWrap, totalHeight);
+    popupLayout.showCenteredPopupView(optionsWrap);
     onCreatePopupLayout(popupLayout);
-    
+
     return popupLayout;
   }
 

@@ -522,6 +522,19 @@ public class PopupLayout extends RootFrameLayout implements FactorAnimator.Targe
     ((BaseActivity) getContext()).showPopupWindow(this);
   }
 
+  public void showCenteredPopupView (View view) {
+    if (view == null || view.getParent() != null) {
+      throw new IllegalArgumentException();
+    }
+
+    animationType = ANIMATION_TYPE_SIMPLE;
+    // A zero translation keeps the SIMPLE reveal animation for the background
+    // while the content stays centered instead of sliding in from the bottom.
+    view.setTranslationY(currentHeight = 0);
+    addView(boundView = view);
+    ((BaseActivity) getContext()).showPopupWindow(this);
+  }
+
   public View getBoundView () {
     return boundView;
   }
