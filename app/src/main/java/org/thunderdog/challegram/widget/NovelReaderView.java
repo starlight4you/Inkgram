@@ -76,6 +76,7 @@ public class NovelReaderView extends View {
   private String content;
   private StaticLayout layout;
   private int fontSizeSp = Settings.AI_NOVEL_DEFAULT_FONT_SIZE;
+  private int pageHeight;
   private int currentPage;
   private float downX, downY;
   private long downTime;
@@ -172,7 +173,7 @@ public class NovelReaderView extends View {
     }
     // CJK fallback fonts can paint below StaticLayout's line box. Keep the
     // last line away from the clip boundary so its descenders are never cut.
-    final int pageHeight = Math.max(1, height - Screen.dp(24f));
+    pageHeight = Math.max(1, height - Screen.dp(24f));
 
     int anchor = 0;
     if (!pages.isEmpty() && currentPage >= 0 && currentPage < pages.size()) {
@@ -283,11 +284,12 @@ public class NovelReaderView extends View {
     int left = getPaddingLeft();
     int top = getPaddingTop();
     int right = getWidth() - getPaddingRight();
-    int bottom = getHeight() - getPaddingBottom();
 
     textPaint.setColor(Theme.getColor(ColorId.text));
     int save = canvas.save();
-    canvas.clipRect(left, top, right, bottom);
+    // Clip to the page box, not to the view's padding: otherwise the first
+    // line of the next page peeks into the safety gap at the bottom.
+    canvas.clipRect(left, top, right, top + pageHeight);
     canvas.translate(left, top - page.top);
     layout.draw(canvas);
     canvas.restoreToCount(save);
