@@ -138,8 +138,9 @@ jobs:
           toolchain: '1.99.1'
           targets: aarch64-linux-android,armv7-linux-androideabi
 
-      - name: Configure unsigned build
+      - name: Configure build
         run: |
+          # APKs are signed after the build with the Inkgram keystore.
           cat > local.properties <<EOF
           sdk.dir=${ANDROID_SDK_ROOT}
           rust.dir=${HOME}/.rustup
@@ -184,6 +185,38 @@ jobs:
           fi
           min_sdk_task=":app:check${sdk_flavor}${INKGRAM_BUILD_TYPE^}MinSdk"
           ./gradlew -I "${RUNNER_TEMP}/inkgram-repositories.gradle" "$apk_task" "$min_sdk_task" -Pabi="$INKGRAM_ABI" -PuseLegacyNdk="$INKGRAM_LEGACY_NDK" --no-daemon --stacktrace -x validateGitSetup
+
+      - name: Sign APK with Inkgram keystore
+        env:
+          INKGRAM_KEYSTORE_BASE64: ${{ secrets.INKGRAM_KEYSTORE_BASE64 }}
+          INKGRAM_KEYSTORE_PASSWORD: ${{ secrets.INKGRAM_KEYSTORE_PASSWORD }}
+          INKGRAM_KEY_ALIAS: ${{ secrets.INKGRAM_KEY_ALIAS }}
+          INKGRAM_KEY_PASSWORD: ${{ secrets.INKGRAM_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${INKGRAM_KEYSTORE_BASE64:-}" ]; then
+            echo "INKGRAM_KEYSTORE_BASE64 secret is required" >&2
+            exit 1
+          fi
+          keystore="${RUNNER_TEMP}/inkgram.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$INKGRAM_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          apksigner="${ANDROID_HOME}/build-tools/37.0.0/apksigner"
+          if [ ! -x "$apksigner" ]; then
+            apksigner="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort | tail -n 1)"
+          fi
+          test -x "$apksigner"
+          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk')
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
+            "$apksigner" sign \
+              --ks "$keystore" \
+              --ks-key-alias "$INKGRAM_KEY_ALIAS" \
+              --ks-pass "pass:$INKGRAM_KEYSTORE_PASSWORD" \
+              --key-pass "pass:$INKGRAM_KEY_PASSWORD" \
+              "$apk"
+            "$apksigner" verify --print-certs "$apk"
+          done
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
